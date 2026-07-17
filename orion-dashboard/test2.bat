@@ -1,0 +1,1 @@
+curl.exe -s -X GET "https://fvpxhqxwdywscmuzjrhc.supabase.co/rest/v1/appointments?limit=1" -H "apikey: sb_publishable_EipRwQp6I-peMC7Q9-g8uA_J4MuPwXi" -H "Authorization: Bearer sb_publishable_EipRwQp6I-peMC7Q9-g8uA_J4MuPwXi" > response2.json

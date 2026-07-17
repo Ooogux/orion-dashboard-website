@@ -1,0 +1,1 @@
+curl.exe -s -X POST "https://fvpxhqxwdywscmuzjrhc.supabase.co/rest/v1/patients" -H "apikey: sb_publishable_EipRwQp6I-peMC7Q9-g8uA_J4MuPwXi" -H "Authorization: Bearer sb_publishable_EipRwQp6I-peMC7Q9-g8uA_J4MuPwXi" -H "Content-Type: application/json" -d @test.json > response.json

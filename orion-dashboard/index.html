@@ -1,0 +1,1306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" href="data:,">
+  <title>Orion Dentals — Dental Practice Management</title>
+  <meta name="description" content="Professional dental practice management portal for patient records, appointments, and payment tracking." />
+  <!-- Fonts loaded asynchronously so a network error never blocks the app -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600&family=Poppins:wght@700&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600&family=Poppins:wght@700&display=swap" /></noscript>
+  
+  <!-- Flatpickr Custom Date Pickers -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/plugins/monthSelect/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+  <script src="https://cdn.jsdelivr.net/npm/flatpickr/dist/plugins/monthSelect/index.js"></script>
+
+  <link rel="stylesheet" href="index.css" />
+  
+  <script>
+    // Zero-flash Optimistic UI: Hide auth gate instantly if previously unlocked
+    if (localStorage.getItem('dc_last_auth_state') === 'unlocked') {
+      document.documentElement.classList.add('optimistic-unlock');
+    }
+  </script>
+</head>
+<body>
+
+  <!-- Unified Loading Shell -->
+  <div id="unified-loader" style="position: fixed; inset: 0; background-color: #000000; z-index: 99999; display: flex; align-items: center; justify-content: center; transition: opacity 0.5s ease;">
+    <div style="width: 40px; height: 40px; border: 4px solid rgba(255, 255, 255, 0.1); border-top-color: #f59e0b; border-radius: 50%; animation: unifiedSpin 1s linear infinite;"></div>
+  </div>
+  <style>
+    @keyframes unifiedSpin { to { transform: rotate(360deg); } }
+  </style>
+  <script>
+    window.addEventListener('load', () => {
+      const loader = document.getElementById('unified-loader');
+      if (loader) {
+        loader.style.opacity = '0';
+        setTimeout(() => loader.style.display = 'none', 500);
+      }
+    });
+  </script>
+
+  <!-- ==================== AUTH GATE ==================== -->
+  <div class="auth-gate" id="authGate">
+    <button class="btn-lock themeToggleBtn" aria-label="Toggle Theme" title="Toggle Theme" style="position: absolute; top: 20px; right: 20px; z-index: 10;">
+      <svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" fill="currentColor" stroke-linecap="round" viewBox="0 0 32 32" class="theme-icon">
+        <clipPath id="skiper-btn-auth">
+          <path class="theme-mask" d="M0-11h25a1 1 0 0017 13v30H0Z" />
+        </clipPath>
+        <g clip-path="url(#skiper-btn-auth)">
+          <circle class="theme-circle" cx="16" cy="16" />
+          <g class="theme-rays" stroke="currentColor" stroke-width="1.5">
+            <path d="M18.3 3.2c0 1.3-1 2.3-2.3 2.3s-2.3-1-2.3-2.3S14.7.9 16 .9s2.3 1 2.3 2.3zm-4.6 25.6c0-1.3 1-2.3 2.3-2.3s2.3 1 2.3 2.3-1 2.3-2.3 2.3-2.3-1-2.3-2.3zm15.1-10.5c-1.3 0-2.3-1-2.3-2.3s1-2.3 2.3-2.3 2.3 1 2.3 2.3-1 2.3-2.3 2.3zM3.2 13.7c1.3 0 2.3 1 2.3 2.3s-1 2.3-2.3 2.3S.9 17.3.9 16s1-2.3 2.3-2.3zm5.8-7C9 7.9 7.9 9 6.7 9S4.4 8 4.4 6.7s1-2.3 2.3-2.3S9 5.4 9 6.7zm16.3 21c-1.3 0-2.3-1-2.3-2.3s1-2.3 2.3-2.3 2.3 1 2.3 2.3-1 2.3-2.3 2.3zm2.4-21c0 1.3-1 2.3-2.3 2.3S23 7.9 23 6.7s1-2.3 2.3-2.3 2.4 1 2.4 2.3zM6.7 23C8 23 9 24 9 25.3s-1 2.3-2.3 2.3-2.3-1-2.3-2.3 1-2.3 2.3-2.3z" />
+          </g>
+        </g>
+      </svg>
+    </button>
+    <div class="auth-bg">
+      <div class="auth-orb auth-orb-1"></div>
+      <div class="auth-orb auth-orb-2"></div>
+    </div>
+    
+    <!-- Loading State -->
+    <div class="auth-card" id="authLoading">
+      <div class="auth-spinner"></div>
+      <p class="auth-loading-text">Verifying Access...</p>
+    </div>
+
+    <!-- Login / Signup State -->
+    <div class="auth-card hidden" id="authLoginCard">
+      <div class="auth-brand" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; margin-bottom: 32px; text-align: center;">
+        <img class="auth-logo" src="logo-dark.webp" alt="Orion Dentals" />
+        <div style="display: flex; flex-direction: column; text-align: center; align-items: center;">
+          <span style="font-size: 44px; font-weight: 800; letter-spacing: 4px; color: var(--text-primary); line-height: 1; font-family: 'Poppins', sans-serif;">ORION</span>
+          <div style="display: flex; align-items: center; gap: 8px; margin-top: 6px;">
+            <div style="height: 2px; width: 24px; background: var(--brand-highlight);"></div>
+            <span style="font-size: 18px; font-weight: 600; letter-spacing: 6px; color: var(--brand-highlight); line-height: 1; font-family: 'Poppins', sans-serif;">DENTALS</span>
+            <div style="height: 2px; width: 24px; background: var(--brand-highlight);"></div>
+          </div>
+          <span style="font-size: 11px; font-weight: 700; color: var(--text-muted); margin-top: 8px; letter-spacing: 1px;">LESS PAPER WORK. MORE PATIENT WORK.</span>
+        </div>
+      </div>
+
+      <!-- Admin Section -->
+      <form id="loginForm" class="auth-form">
+        <div style="background: rgba(59, 130, 246, 0.08); border: 1px solid rgba(59, 130, 246, 0.2); border-radius: 12px; padding: 12px 16px; margin-bottom: 24px; display: flex; align-items: center; gap: 12px;">
+          <div style="background: var(--accent); color: white; width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; flex-shrink: 0; box-shadow: 0 0 12px var(--accent-glow);">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="8.5" cy="7" r="4"></circle><line x1="20" y1="8" x2="20" y2="14"></line><line x1="23" y1="11" x2="17" y2="11"></line></svg>
+          </div>
+          <p style="margin: 0; font-size: 13px; font-weight: 600; color: var(--text-primary); line-height: 1.4; text-align: left;">
+            <span style="color: var(--accent); font-weight: 700; font-size: 14px;">If You Are A New User</span><br>
+            Click On Request Access Button
+          </p>
+        </div>
+        <h2 class="auth-title">Welcome Back</h2>
+        <div class="auth-field">
+          <label>Email Address</label>
+          <input type="email" id="loginEmail" placeholder="you@email.com" required />
+        </div>
+        <div class="auth-field">
+          <label>Password</label>
+          <div class="password-wrapper">
+            <input type="password" id="loginPassword" placeholder="••••••••" required />
+            <button type="button" class="password-toggle" onclick="togglePassword('loginPassword', this)" title="Show Password">
+              <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+            </button>
+          </div>
+        </div>
+        <div class="auth-error" id="loginError"></div>
+        <button type="submit" class="btn btn-primary auth-btn">Login</button>
+        <button type="button" class="btn btn-secondary auth-btn" id="showSignup">Request Access</button>
+      </form>
+
+      <!-- Signup Form -->
+      <form id="signupForm" class="auth-form hidden">
+        <h2 class="auth-title">Request Access</h2>
+        <div class="auth-field">
+          <label>Full Name</label>
+          <input type="text" id="signupName" placeholder="your full name" required />
+        </div>
+        <div class="auth-field">
+          <label>Email Address</label>
+          <input type="email" id="signupEmail" placeholder="your@email.com" required />
+        </div>
+        <div class="auth-field">
+          <label>Create Password</label>
+          <div class="password-wrapper">
+            <input type="password" id="signupPassword" placeholder="••••••••" required minlength="6" />
+            <button type="button" class="password-toggle" onclick="togglePassword('signupPassword', this)" title="Show Password">
+              <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+            </button>
+          </div>
+        </div>
+        <div style="margin-bottom: 16px;" id="referralButtonContainer">
+          <button type="button" class="btn btn-secondary auth-btn" style="font-size: 13px; padding: 8px; background: transparent; border: 1px dashed var(--border); color: var(--text-muted);" onclick="document.getElementById('referralInputContainer').classList.remove('hidden'); this.parentElement.classList.add('hidden');">
+            + Have a Referral Code?
+          </button>
+        </div>
+        <div class="auth-field hidden" id="referralInputContainer">
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <label style="margin: 0;">Referral Code (Optional)</label>
+            <button type="button" style="background: none; border: none; color: var(--text-muted); cursor: pointer; font-size: 11px; font-weight: 600; text-transform: uppercase;" onclick="document.getElementById('referralInputContainer').classList.add('hidden'); document.getElementById('signupReferral').value=''; document.getElementById('referralButtonContainer').classList.remove('hidden');">Cancel</button>
+          </div>
+          <input type="text" id="signupReferral" placeholder="e.g. DENT-JOHN123" />
+        </div>
+        <div class="auth-error" id="signupError"></div>
+        <button type="submit" class="btn btn-primary auth-btn">Submit Request</button>
+        <button type="button" class="btn btn-secondary auth-btn" id="showLogin">Log In</button>
+      </form>
+    </div>
+
+    <!-- Pending / Rejected State -->
+    <div class="auth-card hidden" id="authStatusCard">
+      <div class="auth-brand">
+        <div class="auth-tooth" id="statusIcon">⏳</div>
+        <h1 id="statusTitle">Access Pending</h1>
+        <p class="auth-subtitle" id="statusMessage">Your request has been submitted. Please wait for the administrator to approve your account before you can access the portal.</p>
+      </div>
+      <button class="btn btn-secondary auth-btn" id="btnSignOut">Sign Out</button>
+    </div>
+  </div>
+
+  <div id="main-app-layout" class="hidden">
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand" style="display: flex; flex-direction: row; align-items: center; justify-content: flex-start; gap: 2px; padding: 24px 8px 24px 0px; height: auto;">
+      <img class="sidebar-logo" src="logo-dark.webp" alt="Orion Dentals" />
+      <div style="display: flex; flex-direction: column; text-align: center; align-items: center; margin-left: 2px;">
+        <span style="font-size: 28px; font-weight: 800; letter-spacing: 3px; color: var(--text-primary); line-height: 1; font-family: 'Poppins', sans-serif;">ORION</span>
+        <div style="display: flex; align-items: center; gap: 4px; margin-top: 4px;">
+          <div style="height: 1px; width: 12px; background: var(--brand-highlight);"></div>
+          <span style="font-size: 12px; font-weight: 600; letter-spacing: 4px; color: var(--brand-highlight); line-height: 1; font-family: 'Poppins', sans-serif;">DENTALS</span>
+          <div style="height: 1px; width: 12px; background: var(--brand-highlight);"></div>
+        </div>
+      </div>
+    </div>
+    <nav class="sidebar-nav">
+      <button class="nav-btn active" data-page="dashboard" id="nav-dashboard">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+        <span>Dashboard</span>
+      </button>
+      <button class="nav-btn" data-page="patients" id="nav-patients">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        <span>Patients</span>
+      </button>
+      <button class="nav-btn" data-page="appointments" id="nav-appointments">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        <span>Appointments</span>
+      </button>
+      <button class="nav-btn" data-page="payments" id="nav-payments">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+        <span>Payments</span>
+      </button>
+      <button class="nav-btn" data-page="wishlist" id="nav-wishlist">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+        <span>Wishlist</span>
+      </button>
+      <button class="nav-btn" data-page="analytics" id="nav-analytics">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+        <span>Report & Analytics</span>
+      </button>
+      <button class="nav-btn" data-page="inventory" id="nav-inventory">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+        <span>Inventory</span>
+      </button>
+      <button class="nav-btn" data-page="refer" id="nav-refer">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>
+        <span>Refer a Friend</span>
+      </button>
+      <button class="nav-btn hidden" data-page="admin" id="nav-admin">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6"/><path d="M22 11h-6"/></svg>
+        <span>Access Requests</span>
+      </button>
+      <button class="nav-btn hidden" data-page="reviews" id="nav-reviews">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path></svg>
+        <span>Manage Reviews</span>
+      </button>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="doctor-profile" style="position: relative;">
+        <div class="doctor-avatar" id="profileAvatar" style="cursor: pointer;" title="Profile Menu">Dr</div>
+        <div class="doctor-info" style="justify-content: center;">
+          <span class="doctor-name" id="profileName">Dr.Kirti Garje</span>
+        </div>
+        
+        <div class="settings-dropdown-panel" id="settingsDropdownPanel" style="bottom: 100%; left: 0; margin-bottom: 8px; width: 220px; z-index: 1000;">
+          <div class="settings-menu-item themeToggleBtn">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" aria-hidden="true" fill="currentColor" stroke-linecap="round" viewBox="0 0 32 32" class="theme-icon">
+              <clipPath id="skiper-btn-sidebar-dropdown">
+                <path class="theme-mask" d="M0-11h25a1 1 0 0017 13v30H0Z" />
+              </clipPath>
+              <g clip-path="url(#skiper-btn-sidebar-dropdown)">
+                <circle class="theme-circle" cx="16" cy="16" />
+                <g class="theme-rays" stroke="currentColor" stroke-width="1.5">
+                  <path d="M18.3 3.2c0 1.3-1 2.3-2.3 2.3s-2.3-1-2.3-2.3S14.7.9 16 .9s2.3 1 2.3 2.3zm-4.6 25.6c0-1.3 1-2.3 2.3-2.3s2.3 1 2.3 2.3-1 2.3-2.3 2.3-2.3-1-2.3-2.3zm15.1-10.5c-1.3 0-2.3-1-2.3-2.3s1-2.3 2.3-2.3 2.3 1 2.3 2.3-1 2.3-2.3 2.3zM3.2 13.7c1.3 0 2.3 1 2.3 2.3s-1 2.3-2.3 2.3S.9 17.3.9 16s1-2.3 2.3-2.3zm5.8-7C9 7.9 7.9 9 6.7 9S4.4 8 4.4 6.7s1-2.3 2.3-2.3S9 5.4 9 6.7zm16.3 21c-1.3 0-2.3-1-2.3-2.3s1-2.3 2.3-2.3 2.3 1 2.3 2.3-1 2.3-2.3 2.3zm2.4-21c0 1.3-1 2.3-2.3 2.3S23 7.9 23 6.7s1-2.3 2.3-2.3 2.4 1 2.4 2.3zM6.7 23C8 23 9 24 9 25.3s-1 2.3-2.3 2.3-2.3-1-2.3-2.3 1-2.3 2.3-2.3z" />
+                </g>
+              </g>
+            </svg>
+            Toggle Theme
+          </div>
+          <div class="settings-menu-item" id="btnSettingsPersonal">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+            Personal Information
+          </div>
+          <div class="settings-menu-item" id="btnSettingsBill">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
+            Bill Information
+          </div>
+          <div class="settings-menu-item" id="btnSettingsSubscription">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"></path></svg>
+            Subscription
+          </div>
+          <div style="height: 1px; background: var(--border-color); margin: 4px 0;"></div>
+          <div class="settings-menu-item" id="btnSidebarLogout" style="color: var(--accent-rose);">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+            Sign Out
+          </div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Mobile Header -->
+  <header class="mobile-header" id="mobileHeader">
+    <button class="hamburger" id="hamburger" aria-label="Toggle menu" style="position: absolute; left: 16px; z-index: 10;">
+      <span></span><span></span><span></span>
+    </button>
+    <div class="mobile-brand" style="margin: 0 auto; display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 6px; height: auto;">
+      <img class="sidebar-logo" src="logo-dark.webp" alt="Orion Dentals" style="width: 52px; height: 52px;" />
+      <div style="display: flex; flex-direction: row; align-items: center; gap: 4px; margin-left: 6px;">
+        <span style="font-size: 20px; font-weight: 800; letter-spacing: 2px; color: var(--text-primary); line-height: 1; font-family: 'Poppins', sans-serif;">ORION</span>
+        <span style="font-size: 20px; font-weight: 600; letter-spacing: 2px; color: var(--brand-highlight); line-height: 1; font-family: 'Poppins', sans-serif;">DENTALS</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Overlay -->
+  <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+  <!-- Main Content -->
+  <main class="main-content" id="mainContent">
+
+    <!-- ==================== REFER A FRIEND PAGE ==================== -->
+    <section class="page" id="page-refer">
+      <div class="page-header">
+        <div>
+          <h1>Refer a Friend</h1>
+          <p class="text-muted">Invite other practices and colleagues to Orion Dentals and earn rewards.</p>
+        </div>
+      </div>
+
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 24px; margin-bottom: 24px;">
+        <!-- Points Card -->
+        <div class="card" style="display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 32px; text-align: center;">
+          <h3 style="color: var(--text-muted); font-size: 14px; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px;">Your Rewards Points</h3>
+          <div style="font-size: 48px; font-weight: 700; color: var(--accent); font-family: 'Poppins', sans-serif; margin-bottom: 16px; text-shadow: 0 0 20px var(--accent-glow);" id="referralPointsDisplay">0</div>
+          <button class="btn btn-primary" style="padding: 12px 24px; font-weight: bold; font-size: 14px; box-shadow: 0 4px 12px var(--accent-glow); width: 100%; max-width: 200px; justify-content: center;" id="btnRedeemPoints">Redeem Points</button>
+        </div>
+
+        <!-- Counter Card -->
+        <div class="card" style="display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 32px; text-align: center;">
+          <h3 style="color: var(--text-muted); font-size: 14px; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px;">Friends Referred</h3>
+          <div style="font-size: 48px; font-weight: 700; color: var(--text-primary); font-family: 'Poppins', sans-serif; margin-bottom: 16px;" id="referralCountDisplay">0</div>
+          <p class="text-muted" style="font-size: 13px; text-align: center;">Total successful signups using your code.</p>
+        </div>
+
+        <!-- Code Card -->
+        <div class="card" style="display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 32px; text-align: center;">
+          <h3 style="color: var(--text-muted); font-size: 14px; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 16px;">Your Personal Code</h3>
+          <div style="background: var(--bg-body); border: 1px dashed var(--border-strong); padding: 16px; border-radius: 12px; text-align: center; font-family: monospace; font-size: 24px; font-weight: 700; color: var(--text-primary); letter-spacing: 2px; margin-bottom: 16px; user-select: all; width: 100%;" id="personalReferralCodeDisplay">LOADING...</div>
+          <button class="btn btn-primary" style="padding: 12px 24px; font-weight: bold; font-size: 14px; box-shadow: 0 4px 12px var(--accent-glow); width: 100%; max-width: 200px; margin-bottom: 16px; justify-content: center;" id="btnCopyReferral">Copy Code</button>
+          <p class="text-muted" style="font-size: 13px; text-align: center;">Share this code with your friends. When they request access, you both get 100 points!</p>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <h3>Invite Colleague</h3>
+        </div>
+        <div class="card-body">
+          <form id="formRefer" style="display: flex; flex-direction: column; gap: 16px;">
+            <div class="form-group" style="display: flex; flex-direction: column; gap: 8px;">
+              <label style="font-size: 13px; font-weight: 600; color: var(--text-muted);">Colleague's Email Address</label>
+              <input type="email" id="referEmail" placeholder="colleague@clinic.com" required style="padding: 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg-input); color: var(--text-primary); font-family: 'Inter', sans-serif;" />
+            </div>
+            <button type="submit" class="btn btn-primary" style="padding: 12px; width: fit-content;">Send Invitation</button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== BOSS REFERRALS PAGE ==================== -->
+    <section class="page" id="page-boss-referrals">
+      <div class="page-header">
+        <div>
+          <h1>Referrals Network</h1>
+          <p class="text-muted">Track which users have successfully referred others.</p>
+        </div>
+        <button class="btn btn-secondary" id="btnRefreshReferrals">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 4v6h-6"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+          Refresh
+        </button>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h3>Referral Log</h3>
+        </div>
+        <div class="card-body" style="padding: 0;">
+          <div class="table-responsive">
+            <table class="payments-table">
+              <thead>
+                <tr>
+                  <th>New User (Referee)</th>
+                  <th>Referred By</th>
+                  <th>Code Used</th>
+                  <th>Date Joined</th>
+                </tr>
+              </thead>
+              <tbody id="bossReferralsList">
+                <tr><td colspan="4" style="text-align:center;padding:20px;color:#64748b;">Loading referrals...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== ADMIN PAGE ==================== -->
+    <section class="page" id="page-admin">
+      <div class="page-header">
+        <div>
+          <h1>Access Requests</h1>
+          <p class="page-subtitle">Manage user access to the portal.</p>
+        </div>
+        <button class="btn btn-primary" id="btnRefreshAdmin">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 2v6h-6"/><path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M3 22v-6h6"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/></svg>
+          Refresh List
+        </button>
+      </div>
+
+      <div class="card">
+        <div class="card-body">
+          <div class="table-responsive payments-table-wrap">
+            <table class="payments-table" id="adminTable">
+              <thead>
+                <tr>
+                  <th>User Details</th>
+                  <th>Referral</th>
+                  <th>Request Date</th>
+                  <th>Status</th>
+                  <th style="text-align: right;">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="adminList">
+                <!-- Admin users will go here -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== DASHBOARD PAGE ==================== -->
+    <section class="page active" id="page-dashboard">
+      <div class="page-header">
+        <div>
+          <h1>Dashboard</h1>
+          <p class="page-subtitle" id="dashboardGreeting">Welcome back, Dr.Kirti Garje! Here's your practice overview.</p>
+        </div>
+        <div class="header-date" id="headerDate"></div>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-card stat-patients">
+          <div class="stat-icon">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+          </div>
+          <div class="stat-info">
+            <span class="stat-number" id="statPatients">0</span>
+            <span class="stat-label">Total Patients</span>
+          </div>
+        </div>
+        <div class="stat-card stat-appointments">
+          <div class="stat-icon">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          </div>
+          <div class="stat-info">
+            <span class="stat-number" id="statAppointmentsToday">0</span>
+            <span class="stat-label">Today's Appointments</span>
+          </div>
+        </div>
+        <div class="stat-card stat-revenue">
+          <div class="stat-icon">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+          </div>
+          <div class="stat-info">
+            <span class="stat-number" id="statRevenue">₹0</span>
+            <span class="stat-label">Total Revenue</span>
+          </div>
+        </div>
+        <div class="stat-card stat-pending">
+          <div class="stat-icon">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          </div>
+          <div class="stat-info">
+            <span class="stat-number" id="statPending">0</span>
+            <span class="stat-label">Pending Appointments</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="dashboard-grid">
+        <div class="card upcoming-card">
+          <div class="card-header">
+            <h2>Today's Schedule</h2>
+          </div>
+          <div class="card-body" id="todaySchedule">
+            <div class="empty-state">
+              <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.4"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+              <p>No appointments today</p>
+            </div>
+          </div>
+        </div>
+        <div class="card recent-card">
+          <div class="card-header">
+            <h2>Recent Patients</h2>
+          </div>
+          <div class="card-body" id="recentPatients">
+            <div class="empty-state">
+              <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.4"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+              <p>No patients yet. Add your first patient.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== PATIENTS PAGE ==================== -->
+    <section class="page" id="page-patients">
+      <div class="page-header">
+        <div>
+          <h1>Patient Records</h1>
+          <p class="page-subtitle">Manage all patient information and medical history.</p>
+        </div>
+        <div class="page-header-actions">
+          <button class="btn btn-secondary" id="btnDownloadPDF">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            <span class="desktop-only">Download PDF</span>
+          </button>
+          <button class="btn btn-primary" id="btnAddPatient">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            Add Patient
+          </button>
+        </div>
+      </div>
+
+      <div class="appointment-controls">
+        <div class="date-navigator">
+          <input type="date" id="patientDateFilter" class="date-input" />
+          <button class="btn btn-secondary" id="btnPatientToday">Today</button>
+          <button class="btn btn-secondary" id="btnPatientAllDates">All Dates</button>
+        </div>
+      </div>
+
+      <div class="search-bar">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input type="text" id="patientSearch" placeholder="Search patients by name, phone, or condition..." />
+      </div>
+
+      <div class="patients-list" id="patientsList">
+        <div class="empty-state large">
+          <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.3"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>
+          <h3>No Patients Added</h3>
+          <p>Click "Add Patient" to start building your records.</p>
+        </div>
+      </div>
+      <div style="text-align: center; margin-top: 20px;">
+        <button class="btn btn-secondary" id="btnLoadMorePatients" style="display: none; margin: 0 auto;">Load More</button>
+      </div>
+    </section>
+
+    <!-- ==================== APPOINTMENTS PAGE ==================== -->
+    <section class="page" id="page-appointments">
+      <div class="page-header">
+        <div>
+          <h1>Appointments</h1>
+          <p class="page-subtitle">Schedule and manage patient appointments date-wise.</p>
+        </div>
+        <button class="btn btn-primary" id="btnAddAppointment">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          New Appointment
+        </button>
+      </div>
+
+      <div class="appointment-controls">
+        <div class="date-navigator">
+          <input type="date" id="appointmentDate" class="date-input" />
+          <button class="btn btn-secondary" id="btnToday">Today</button>
+        </div>
+      </div>
+
+      <div class="search-bar">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input type="text" id="appointmentSearch" placeholder="Search appointments by patient name..." />
+      </div>
+
+      <div class="appointments-list" id="appointmentsList">
+        <div class="empty-state large">
+          <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.3"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          <h3>No Appointments</h3>
+          <p>No appointments scheduled for this date.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== PAYMENTS PAGE ==================== -->
+    <section class="page" id="page-payments">
+      <div class="page-header">
+        <div>
+          <h1>Payment History</h1>
+          <p class="page-subtitle">Track all patient payments and outstanding balances.</p>
+        </div>
+      </div>
+
+      <div class="appointment-controls">
+        <div class="date-navigator">
+          <input type="date" id="paymentDateFilter" class="date-input" />
+          <button class="btn btn-secondary" id="btnPaymentToday">Today</button>
+          <button class="btn btn-secondary" id="btnPaymentAllDates">All Payments</button>
+        </div>
+      </div>
+
+      <div class="search-bar">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input type="text" id="paymentSearch" placeholder="Search payments by patient name..." />
+      </div>
+
+      <div class="payments-table-wrap" id="paymentsTableWrap">
+        <div class="empty-state large">
+          <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.3"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+          <h3>No Payment Records</h3>
+          <p>Payment history will appear here as patients make payments.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== WISHLIST PAGE ==================== -->
+    <section class="page" id="page-wishlist">
+      <div class="page-header">
+        <div>
+          <h1>Patient Wishlist</h1>
+          <p class="page-subtitle">Organize patients by dental specialty for treatment planning and follow-ups.</p>
+        </div>
+        <div style="display: flex; align-items: center; gap: 12px;">
+          <div class="download-report-dropdown" id="wishlistDownloadDropdown">
+            <button class="btn btn-secondary" id="btnWishlistDownloadToggle" style="display: flex; align-items: center; gap: 8px;">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              Download
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" id="wishlistDownloadChevron"><polyline points="6 9 12 15 18 9"/></svg>
+            </button>
+            <div class="download-report-panel" id="wishlistDownloadPanel" style="width: 260px;">
+              <div class="download-panel-title">Export Wishlist as PDF</div>
+              <div class="download-panel-row">
+                <label class="download-panel-label">Select Categories</label>
+                
+                <div class="multi-select-container" style="display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; max-height: 180px; overflow-y: auto; padding-right: 4px;">
+                  <label class="custom-cb-label" style="display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 6px; cursor: pointer; transition: background 0.2s;">
+                    <input type="checkbox" id="wishlistCatAll" value="All" checked style="accent-color: var(--brand-highlight); width: 15px; height: 15px; cursor: pointer;">
+                    <span style="font-size: 13px; font-weight: 600; color: var(--text-primary);">All Categories</span>
+                  </label>
+                  <label class="custom-cb-label" style="display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 6px; cursor: pointer; transition: background 0.2s;">
+                    <input type="checkbox" class="wishlist-cat-cb" value="Endo" style="accent-color: var(--brand-highlight); width: 15px; height: 15px; cursor: pointer;">
+                    <span style="font-size: 13px; color: var(--text-primary);">Endo</span>
+                  </label>
+                  <label class="custom-cb-label" style="display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 6px; cursor: pointer; transition: background 0.2s;">
+                    <input type="checkbox" class="wishlist-cat-cb" value="Oral Surgery" style="accent-color: var(--brand-highlight); width: 15px; height: 15px; cursor: pointer;">
+                    <span style="font-size: 13px; color: var(--text-primary);">Oral Surgery</span>
+                  </label>
+                  <label class="custom-cb-label" style="display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 6px; cursor: pointer; transition: background 0.2s;">
+                    <input type="checkbox" class="wishlist-cat-cb" value="Pedo" style="accent-color: var(--brand-highlight); width: 15px; height: 15px; cursor: pointer;">
+                    <span style="font-size: 13px; color: var(--text-primary);">Pedo</span>
+                  </label>
+                  <label class="custom-cb-label" style="display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 6px; cursor: pointer; transition: background 0.2s;">
+                    <input type="checkbox" class="wishlist-cat-cb" value="Perio" style="accent-color: var(--brand-highlight); width: 15px; height: 15px; cursor: pointer;">
+                    <span style="font-size: 13px; color: var(--text-primary);">Perio</span>
+                  </label>
+                  <label class="custom-cb-label" style="display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 6px; cursor: pointer; transition: background 0.2s;">
+                    <input type="checkbox" class="wishlist-cat-cb" value="Ortho" style="accent-color: var(--brand-highlight); width: 15px; height: 15px; cursor: pointer;">
+                    <span style="font-size: 13px; color: var(--text-primary);">Ortho</span>
+                  </label>
+                  <label class="custom-cb-label" style="display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 6px; cursor: pointer; transition: background 0.2s;">
+                    <input type="checkbox" class="wishlist-cat-cb" value="Prostho" style="accent-color: var(--brand-highlight); width: 15px; height: 15px; cursor: pointer;">
+                    <span style="font-size: 13px; color: var(--text-primary);">Prostho</span>
+                  </label>
+                  <label class="custom-cb-label" style="display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 6px; cursor: pointer; transition: background 0.2s;">
+                    <input type="checkbox" class="wishlist-cat-cb" value="Dental Implants" style="accent-color: var(--brand-highlight); width: 15px; height: 15px; cursor: pointer;">
+                    <span style="font-size: 13px; color: var(--text-primary);">Dental Implants</span>
+                  </label>
+                </div>
+                
+                <button class="btn btn-primary" id="btnDownloadWishlistPDF" style="width: 100%; justify-content: center; display: flex; align-items: center; gap: 8px;">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                  Download PDF
+                </button>
+              </div>
+            </div>
+          </div>
+          <button class="btn btn-primary" id="btnAddToWishlist">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            Add Patient
+          </button>
+        </div>
+      </div>
+
+      <div class="wishlist-tabs" id="wishlistTabs">
+        <button class="wishlist-tab active" data-category="Endo">
+          <span class="tab-dot dot-endo"></span>Endo
+          <span class="tab-count" id="count-Endo">0</span>
+        </button>
+        <button class="wishlist-tab" data-category="Oral Surgery">
+          <span class="tab-dot dot-oral-surgery"></span>Oral Surgery
+          <span class="tab-count" id="count-Oral Surgery">0</span>
+        </button>
+        <button class="wishlist-tab" data-category="Pedo">
+          <span class="tab-dot dot-pedo"></span>Pedo
+          <span class="tab-count" id="count-Pedo">0</span>
+        </button>
+        <button class="wishlist-tab" data-category="Perio">
+          <span class="tab-dot dot-perio"></span>Perio
+          <span class="tab-count" id="count-Perio">0</span>
+        </button>
+        <button class="wishlist-tab" data-category="Ortho">
+          <span class="tab-dot dot-ortho"></span>Ortho
+          <span class="tab-count" id="count-Ortho">0</span>
+        </button>
+        <button class="wishlist-tab" data-category="Prostho">
+          <span class="tab-dot dot-prostho"></span>Prostho
+          <span class="tab-count" id="count-Prostho">0</span>
+        </button>
+        <button class="wishlist-tab" data-category="Dental Implants">
+          <span class="tab-dot dot-dental-implants"></span>Dental Implants
+          <span class="tab-count" id="count-Dental Implants">0</span>
+        </button>
+      </div>
+
+      <div class="search-bar">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input type="text" id="wishlistSearch" placeholder="Search patients in this category..." />
+      </div>
+
+      <div class="wishlist-list" id="wishlistList">
+        <div class="empty-state large">
+          <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.3"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+          <h3>No Patients in Endo</h3>
+          <p>Click "Add Patient" to add patients to this category.</p>
+        </div>
+      </div>
+    </section>
+    <!-- Reviews Management Section -->
+    <section class="page" id="page-reviews">
+      <div class="page-header">
+        <div class="page-title-group">
+          <h1 class="page-title">Manage Reviews</h1>
+          <p class="page-subtitle">Moderate and approve pending patient reviews.</p>
+        </div>
+        <div class="page-header-actions">
+          <button class="btn btn-secondary" onclick="loadPendingReviews()" id="refreshReviewsBtn">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.59-9.21l5.67-5.67"/></svg>
+            Refresh
+          </button>
+        </div>
+      </div>
+      <div class="grid" style="grid-template-columns: 1fr; gap: 24px; margin-top: 24px;">
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Pending Reviews</h2>
+          </div>
+          <div class="table-container">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Clinic</th>
+                  <th>Reviewer</th>
+                  <th>Rating</th>
+                  <th>Review Text</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="pendingReviewsList">
+                <tr><td colspan="6" class="empty-state">Loading reviews...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Analytics Page -->
+    <section class="page" id="page-analytics">
+      <div class="page-header">
+        <div class="page-title-group">
+          <h1 class="page-title">Report & Analytics</h1>
+          <p class="page-subtitle">View patient procedures and practice earnings over time.</p>
+        </div>
+      </div>
+
+      <div class="analytics-controls">
+        <div class="analytics-date-block">
+          <input type="date" id="analyticsMonthFilter" class="date-input" style="flex: 1; text-align: center;" />
+        </div>
+        
+        <div class="analytics-filters">
+          <button class="btn btn-secondary" id="btnAnalyticsToday">Today</button>
+          <button class="btn btn-secondary" id="btnAnalyticsThisMonth">This Month</button>
+          <button class="btn btn-secondary" id="btnAnalyticsAllDates">All Time Report</button>
+        </div>
+          <div class="download-report-dropdown" id="downloadReportDropdown">
+            <button class="btn btn-primary" id="btnDownloadReportToggle" style="display: flex; align-items: center; gap: 8px;">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              Download Report
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" id="downloadChevron"><polyline points="6 9 12 15 18 9"/></svg>
+            </button>
+            <div class="download-report-panel" id="downloadReportPanel">
+              <div class="download-panel-title">Export Report as PDF</div>
+              <div class="download-panel-row">
+                <label class="download-panel-label">Select Month</label>
+                <input type="month" id="pdfMonthPicker" class="date-input" style="width: 100%;" />
+                <button class="btn btn-primary" id="btnDownloadMonthPDF" style="width: 100%; justify-content: center; margin-top: 8px; display: flex; align-items: center; gap: 8px;">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                  Download Monthly PDF
+                </button>
+              </div>
+              <div class="download-panel-divider"></div>
+              <button class="btn btn-secondary" id="btnDownloadAllPDF" style="width: 100%; justify-content: center; display: flex; align-items: center; gap: 8px;">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                All Time Report PDF
+              </button>
+            </div>
+          </div>
+      </div>
+
+      <div class="analytics-grid" style="margin-top: 24px;">
+        <div class="card" style="margin-top: 0;">
+          <div class="card-header">
+            <h2 class="card-title">Earnings by Procedure</h2>
+          </div>
+          <div class="card-body">
+            <div class="chart-container-scroll">
+              <div class="bar-chart-container">
+                <div class="y-axis" id="analyticsYAxis">
+                  <span>₹ 0</span>
+                  <span>₹ 0</span>
+                  <span>₹ 0</span>
+                </div>
+                <div class="chart-area" id="analyticsChartArea">
+                  <!-- Bars populated by JS -->
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top: 0;">
+          <div class="card-header">
+            <h2 class="card-title">Patient Demographics</h2>
+          </div>
+          <div class="card-body" style="display: flex; align-items: center; justify-content: center; flex-direction: column; padding: 32px 24px;">
+            <div id="patientPieChart" style="width: 180px; height: 180px; border-radius: 50%; background: #f1f5f9; box-shadow: inset 0 2px 10px rgba(0,0,0,0.05); transition: background 0.5s ease;"></div>
+            <div class="pie-legend" id="patientPieLegend" style="margin-top: 32px; width: 100%; display: flex; flex-direction: column; gap: 16px;">
+               <!-- Legend populated by JS -->
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Inventory Page -->
+    <section class="page" id="page-inventory">
+      <div class="page-header">
+        <div class="page-title-group">
+          <h1 class="page-title">Inventory</h1>
+          <p class="page-subtitle">Track and manage stable and variable monthly expenses.</p>
+        </div>
+      </div>
+
+      <div class="appointment-controls">
+        <div class="date-navigator">
+          <input type="month" id="inventoryMonthFilter" class="date-input" />
+          <button class="btn btn-secondary" id="btnDownloadExpenses" style="margin-left: auto;">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 6px; display: inline-block; vertical-align: text-bottom;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Download Expenses
+          </button>
+        </div>
+      </div>
+      
+      <div class="grid inventory-grid" style="margin-top: 24px;">
+        <!-- Stable Expenses -->
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Stable Expenses</h2>
+          </div>
+          <div class="card-body">
+            <div class="inventory-item">
+              <div class="inventory-icon" style="background: rgba(59,130,246,0.1); color: #3b82f6;">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="2" width="16" height="20" rx="2" ry="2"/><path d="M9 22v-4h6v4"/><path d="M8 6h.01"/><path d="M16 6h.01"/><path d="M12 6h.01"/><path d="M12 10h.01"/><path d="M12 14h.01"/><path d="M16 10h.01"/><path d="M16 14h.01"/><path d="M8 10h.01"/><path d="M8 14h.01"/></svg>
+              </div>
+              <span class="inventory-label">Rent</span>
+              <div class="input-group">
+                <span class="currency-symbol">₹</span>
+                <input type="number" class="input inventory-input" id="invStableRent" placeholder="0.00">
+              </div>
+            </div>
+            <div class="inventory-item">
+              <div class="inventory-icon" style="background: rgba(16,185,129,0.1); color: #10b981;">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+              </div>
+              <span class="inventory-label">Staff</span>
+              <div class="input-group">
+                <span class="currency-symbol">₹</span>
+                <input type="number" class="input inventory-input" id="invStableStaff" placeholder="0.00">
+              </div>
+            </div>
+            <div class="inventory-item">
+              <div class="inventory-icon" style="background: rgba(245,158,11,0.1); color: #f59e0b;">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+              </div>
+              <span class="inventory-label">Electricity</span>
+              <div class="input-group">
+                <span class="currency-symbol">₹</span>
+                <input type="number" class="input inventory-input" id="invStableElectricity" placeholder="0.00">
+              </div>
+            </div>
+              <div class="inventory-item">
+                <div class="inventory-icon" style="background: rgba(139,92,246,0.1); color: #8b5cf6;">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 2v7.31"/><path d="M14 9.3V1.99"/><path d="M8.5 2h7"/><path d="M14 9.3a6.5 6.5 0 1 1-4 0"/><path d="M5.52 16h12.96"/></svg>
+                </div>
+                <span class="inventory-label">Lab Expense</span>
+                <div class="input-group">
+                  <span class="currency-symbol">₹</span>
+                  <input type="number" class="input inventory-input" id="invLabExpense" placeholder="0.00">
+                </div>
+              </div>
+          </div>
+        </div>
+        
+        <!-- Variable Expenses -->
+        <div class="card">
+          <div class="card-header" style="border-bottom: 1px solid var(--border); margin-bottom: 16px; padding-bottom: 16px;">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+              <h2 class="card-title">Dental Materials</h2>
+              <button class="btn btn-secondary btn-sm" id="btnAddDentalMaterial">+ Add Material</button>
+            </div>
+          </div>
+          <div class="card-body" id="dentalMaterialsList" style="margin-bottom: 24px; min-height: 100px;">
+            <!-- Dynamic Material Rows will appear here -->
+            <div class="empty-state" style="padding: 24px 0;">No materials added for this month.</div>
+          </div>
+        </div>
+
+        <!-- Total Expenses -->
+        <div class="card" style="grid-column: 1 / -1; background: linear-gradient(135deg, rgba(59,130,246,0.1) 0%, rgba(139,92,246,0.1) 100%); border-color: rgba(99,102,241,0.2);">
+          <div class="card-body" style="display: flex; justify-content: space-between; align-items: center; padding: 24px;">
+            <div>
+              <h2 class="card-title" style="margin-bottom: 4px; font-size: 1.25rem;">Total Monthly Expense</h2>
+              <div class="text-sm text-muted">Stable Expenses + Lab + Materials</div>
+            </div>
+            <div style="font-size: 2rem; font-weight: 700; color: var(--primary); font-family: var(--font-brand);" id="invTotalExpenseDisplay">
+              ₹0.00
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== MODALS ==================== -->
+
+  <!-- Add/Edit Patient Modal -->
+  <div class="modal-overlay" id="patientModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="patientModalTitle">Add New Patient</h2>
+        <button class="modal-close" id="closePatientModal" aria-label="Close">&times;</button>
+      </div>
+      <form class="modal-body" id="patientForm">
+        <input type="hidden" id="patientId" />
+        <!-- Demographics (Hidden on Add Visit) -->
+        <div class="hide-on-visit">
+          <div class="form-row">
+            <div class="form-group">
+              <label for="patientName">Full Name *</label>
+              <input type="text" id="patientName" required placeholder="e.g. Rajesh Kumar" />
+            </div>
+            <div class="form-group">
+              <label for="patientPhone">Phone Number *</label>
+              <input type="tel" id="patientPhone" required placeholder="e.g. 9876543210" />
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="patientAge">Age *</label>
+              <input type="number" id="patientAge" required min="0" max="150" placeholder="e.g. 35" />
+            </div>
+            <div class="form-group">
+              <label for="patientGender">Gender</label>
+              <div class="custom-select" id="patientGenderSelector">
+                <div class="custom-select-trigger" id="patientGenderTrigger">
+                  <span id="patientGenderDisplay">Select Gender</span>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"></path></svg>
+                </div>
+                <div class="custom-select-options" id="patientGenderOptions">
+                  <div class="custom-option" data-value="Male">Male</div>
+                  <div class="custom-option" data-value="Female">Female</div>
+                  <div class="custom-option" data-value="Other">Other</div>
+                </div>
+              </div>
+              <input type="hidden" id="patientGender" />
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="patientAddress">Address</label>
+            <textarea id="patientAddress" rows="2" placeholder="Full address..."></textarea>
+          </div>
+        </div>
+
+        <!-- Visit Info -->
+        <div class="form-row">
+          <div class="form-group">
+            <label for="patientVisitDate">Visit Date *</label>
+            <input type="date" id="patientVisitDate" required />
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="patientCondition">Medical Condition</label>
+          <textarea id="patientCondition" rows="2" placeholder="e.g. BP, Sugar, Other"></textarea>
+        </div>
+
+        <div class="form-group">
+          <label for="patientPresentTreatment">Present Treatment</label>
+          <textarea id="patientPresentTreatment" rows="2" placeholder="e.g. Pain, Extraction, Cleaning"></textarea>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="patientTotalBill">Total Bill (₹)</label>
+            <input type="number" id="patientTotalBill" min="0" step="0.01" placeholder="e.g. 5000" />
+          </div>
+          <div class="form-group">
+            <label for="patientAmountPaid">Amount Paid (₹)</label>
+            <input type="number" id="patientAmountPaid" min="0" step="0.01" placeholder="e.g. 3000" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="patientNotes">Additional Notes</label>
+          <textarea id="patientNotes" rows="2" placeholder="Any extra notes for this patient..."></textarea>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" id="cancelPatient">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="savePatient">Save Patient</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Add/Edit Appointment Modal -->
+  <div class="modal-overlay" id="appointmentModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="appointmentModalTitle">Schedule Appointment</h2>
+        <button class="modal-close" id="closeAppointmentModal" aria-label="Close">&times;</button>
+      </div>
+      <form class="modal-body" id="appointmentForm">
+        <input type="hidden" id="appointmentId" />
+        <div class="form-group">
+          <label for="apptPatient">Patient *</label>
+          <div class="custom-select" id="apptPatientSelector">
+            <div class="custom-select-trigger" id="apptPatientTrigger">
+              <span id="apptPatientDisplay">Select a patient...</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"></path></svg>
+            </div>
+            <div class="custom-select-options" id="apptPatientOptions" style="padding: 0;">
+              <div style="padding: 8px; position: sticky; top: 0; background: var(--bg-card); z-index: 2; border-bottom: 1px solid var(--border);">
+                <input type="text" id="apptPatientSearchInput" placeholder="Search name or phone..." style="width: 100%; padding: 6px 10px; border: 1px solid var(--border); border-radius: 6px; outline: none; font-size: 13px; font-family: inherit; background: var(--bg-body); color: var(--text-primary);" autocomplete="off" onclick="event.stopPropagation()" oninput="filterApptPatients(this.value)" />
+              </div>
+              <div id="apptPatientOptionsList" style="max-height: 200px; overflow-y: auto;">
+                <!-- Dynamically populated -->
+              </div>
+            </div>
+          </div>
+          <input type="hidden" id="apptPatient" required />
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="apptDate">Date *</label>
+            <input type="date" id="apptDate" required />
+          </div>
+          <div class="form-group">
+            <label for="apptTime">Time *</label>
+            <div class="custom-select" id="apptTimeSelector">
+              <div class="custom-select-trigger" id="apptTimeTrigger">
+                <span id="apptTimeDisplay">Select Time</span>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+              </div>
+              <div class="custom-select-options" id="apptTimeOptions">
+                <div class="custom-option" data-value="09:00">09:00 AM</div>
+                <div class="custom-option" data-value="09:30">09:30 AM</div>
+                <div class="custom-option" data-value="10:00">10:00 AM</div>
+                <div class="custom-option" data-value="10:30">10:30 AM</div>
+                <div class="custom-option" data-value="11:00">11:00 AM</div>
+                <div class="custom-option" data-value="11:30">11:30 AM</div>
+                <div class="custom-option" data-value="12:00">12:00 PM</div>
+                <div class="custom-option" data-value="12:30">12:30 PM</div>
+                <div class="custom-option" data-value="13:00">01:00 PM</div>
+                <div class="custom-option" data-value="13:30">01:30 PM</div>
+                <div class="custom-option" data-value="14:00">02:00 PM</div>
+                <div class="custom-option" data-value="14:30">02:30 PM</div>
+                <div class="custom-option" data-value="15:00">03:00 PM</div>
+                <div class="custom-option" data-value="15:30">03:30 PM</div>
+                <div class="custom-option" data-value="16:00">04:00 PM</div>
+                <div class="custom-option" data-value="16:30">04:30 PM</div>
+                <div class="custom-option" data-value="17:00">05:00 PM</div>
+                <div class="custom-option" data-value="17:30">05:30 PM</div>
+              </div>
+            </div>
+            <input type="hidden" id="apptTime" required />
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="apptType">Treatment Type</label>
+          <div class="custom-select" id="apptTypeSelector">
+            <div class="custom-select-trigger" id="apptTypeTrigger">
+              <span id="apptTypeDisplay">Select type...</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"></path></svg>
+            </div>
+            <div class="custom-select-options" id="apptTypeOptions">
+              <div class="custom-option" data-value="Checkup">General Checkup</div>
+              <div class="custom-option" data-value="Cleaning">Cleaning</div>
+              <div class="custom-option" data-value="Filling">Filling</div>
+              <div class="custom-option" data-value="Root Canal">Root Canal</div>
+              <div class="custom-option" data-value="Extraction">Extraction</div>
+              <div class="custom-option" data-value="Crown">Crown / Bridge</div>
+              <div class="custom-option" data-value="Whitening">Whitening</div>
+              <div class="custom-option" data-value="Orthodontics">Orthodontics</div>
+              <div class="custom-option" data-value="Implant">Implant</div>
+              <div class="custom-option" data-value="Other">Other</div>
+            </div>
+          </div>
+          <input type="hidden" id="apptType" />
+        </div>
+        <div class="form-group">
+          <label for="apptNotes">Notes</label>
+          <textarea id="apptNotes" rows="2" placeholder="Appointment notes..."></textarea>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" id="cancelAppointment">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="saveAppointment">Save Appointment</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Appointment Details Modal -->
+  <div class="modal-overlay" id="appointmentDetailsModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>Appointment Details</h2>
+        <button class="modal-close" id="closeAppointmentDetailsModal" aria-label="Close">&times;</button>
+      </div>
+      <div class="modal-body" style="display: flex; flex-direction: column; gap: 20px;">
+        <input type="hidden" id="detailsApptId" />
+        
+        <div class="details-section">
+          <h3 id="detailsPatientName" style="font-size: 20px; font-weight: 700; margin-bottom: 4px; color: var(--text-primary);">Patient Name</h3>
+          <div id="detailsDateTime" style="font-size: 15px; color: var(--text-secondary); margin-bottom: 2px;">Date & Time</div>
+          <div id="detailsType" style="font-size: 14px; color: var(--accent);">Treatment Type</div>
+        </div>
+
+        <div class="details-section" id="detailsNotesContainer" style="background: var(--bg-card); padding: 12px 16px; border-radius: var(--radius-sm); border: 1px solid var(--border);">
+          <strong style="display: block; font-size: 13px; color: var(--text-muted); margin-bottom: 4px;">Notes</strong>
+          <div id="detailsNotes" style="font-size: 14px; color: var(--text-primary);"></div>
+        </div>
+
+        <div class="form-group">
+          <label>Update Status</label>
+          <div class="custom-select" id="detailsStatusSelector">
+            <div class="custom-select-trigger" id="detailsStatusTrigger">
+              <span id="detailsStatusDisplay">Scheduled</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"></path></svg>
+            </div>
+            <div class="custom-select-options" id="detailsStatusOptions">
+              <div class="custom-option" data-value="Scheduled">Scheduled</div>
+              <div class="custom-option" data-value="Completed">Completed</div>
+              <div class="custom-option" data-value="Cancelled">Cancelled</div>
+            </div>
+          </div>
+          <input type="hidden" id="detailsStatus" />
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" id="detailsRescheduleBtn">Reschedule</button>
+          <button type="button" class="btn btn-primary" id="detailsSaveStatusBtn">Save Status</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Patient Detail Modal -->
+  <div class="modal-overlay" id="patientDetailModal">
+    <div class="modal modal-lg">
+      <div class="modal-header">
+        <div style="display: flex; align-items: center; gap: 12px;">
+          <h2 id="detailPatientName" style="margin: 0;">Patient Details</h2>
+          <button class="btn btn-primary btn-sm" id="btnAddVisit" style="padding: 6px 14px; font-size: 12px; display: none;">+ Add Visit</button>
+          <button class="btn btn-secondary btn-sm" id="btnGenerateBill" style="padding: 6px 14px; font-size: 12px; display: none; gap: 6px; align-items: center;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Bill
+          </button>
+        </div>
+        <button class="modal-close" id="closeDetailModal" aria-label="Close">&times;</button>
+      </div>
+      <div class="modal-body" id="patientDetailBody">
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Personal Information Modal -->
+  <div class="modal-overlay" id="settingsPersonalModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>Personal Information</h2>
+        <button class="modal-close" id="closeSettingsPersonalModal" aria-label="Close">&times;</button>
+      </div>
+      <form class="modal-body" id="settingsPersonalForm">
+        <div class="form-group">
+          <label for="personalFullName">Full Name *</label>
+          <input type="text" id="personalFullName" value="Dr.Kirti Garje" required />
+        </div>
+        <div class="form-group">
+          <label for="personalHospitalName">Hospital Name *</label>
+          <input type="text" id="personalHospitalName" placeholder="Enter Hospital Name" required />
+        </div>
+        <div class="form-group">
+          <label for="personalPhoneNumber">Your Phone Number *</label>
+          <input type="tel" id="personalPhoneNumber" required />
+        </div>
+        <div class="form-group">
+          <label for="personalHospitalPhone">Hospital Phone Number</label>
+          <input type="tel" id="personalHospitalPhone" />
+        </div>
+        <div class="form-group">
+          <label for="personalHospitalEmail">Hospital Email</label>
+          <input type="email" id="personalHospitalEmail" />
+        </div>
+        <div class="form-group">
+          <label for="personalHospitalAddress">Hospital Address</label>
+          <textarea id="personalHospitalAddress" rows="2"></textarea>
+        </div>
+        
+        <div class="modal-footer" style="margin-top: 24px; display: flex; gap: 12px; justify-content: flex-end;">
+          <button type="button" class="btn btn-secondary" id="cancelSettingsPersonal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Add to Wishlist Modal -->
+  <div class="modal-overlay" id="wishlistModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="wishlistModalTitle">Add Patient</h2>
+        <button class="modal-close" id="closeWishlistModal" aria-label="Close">&times;</button>
+      </div>
+      <form class="modal-body" id="wishlistForm">
+        <input type="hidden" id="wishlistItemId" />
+        <div class="form-group">
+          <label for="wishlistCategory">Category *</label>
+          <div class="custom-select" id="wishlistCategorySelector">
+            <div class="custom-select-trigger" id="wishlistCategoryTrigger">
+              <span id="wishlistCategoryDisplay">Endo</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"></path></svg>
+            </div>
+            <div class="custom-select-options" id="wishlistCategoryOptions">
+              <div class="custom-option" data-value="Endo">Endo</div>
+              <div class="custom-option" data-value="Oral Surgery">Oral Surgery</div>
+              <div class="custom-option" data-value="Pedo">Pedo</div>
+              <div class="custom-option" data-value="Perio">Perio</div>
+              <div class="custom-option" data-value="Ortho">Ortho</div>
+              <div class="custom-option" data-value="Prostho">Prostho</div>
+              <div class="custom-option" data-value="Dental Implants">Dental Implants</div>
+            </div>
+          </div>
+          <input type="hidden" id="wishlistCategory" value="Endo" required />
+        </div>
+        <div class="form-group">
+          <label for="wishlistPatient">Patient *</label>
+          <div class="custom-select" id="wishlistPatientSelector">
+            <div class="custom-select-trigger" id="wishlistPatientTrigger">
+              <span id="wishlistPatientDisplay">Select a patient...</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"></path></svg>
+            </div>
+            <div class="custom-select-options" id="wishlistPatientOptions">
+              <!-- Dynamically populated -->
+            </div>
+          </div>
+          <input type="hidden" id="wishlistPatient" required />
+        </div>
+        <div class="form-group">
+          <label for="wishlistReason">Treatment Note</label>
+          <textarea id="wishlistReason" rows="3" placeholder="e.g. Needs root canal on #36, pending treatment plan..."></textarea>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" id="cancelWishlist">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="saveWishlist">Add Patient</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Download PDF Filter Modal -->
+  <div class="modal-overlay" id="downloadFilterModal">
+    <div class="modal" style="max-width:440px;">
+      <div class="modal-header">
+        <h2>Download Patient Records</h2>
+        <button class="modal-close" id="closeDownloadFilterModal" aria-label="Close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label for="downloadMonthFilter">Select Month</label>
+          <input type="month" id="downloadMonthFilter" class="date-input" style="width:100%;padding:12px 16px;" />
+        </div>
+        <div class="download-filter-info" id="downloadFilterInfo">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+          <span id="downloadFilterCount">0 patients</span> found for selected month
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" id="downloadAllMonths">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            All Months
+          </button>
+          <button type="button" class="btn btn-primary" id="downloadSelectedMonth">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Download Month
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  </div> <!-- Close main-app-layout -->
+  <div id="paywall-overlay"></div>
+
+  <!-- Toast Notification -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="config.js"></script>
+  <script src="app.js" defer></script>
+</body>
+</html>

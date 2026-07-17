@@ -1,0 +1,1 @@
+{"code":"PGRST205","details":null,"hint":"Perhaps you meant the table 'public.patients'","message":"Could not find the table 'public.appointments' in the schema cache"}

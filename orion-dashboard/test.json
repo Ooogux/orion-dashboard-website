@@ -1,0 +1,17 @@
+{
+  "id": "123",
+  "user_id": "123e4567-e89b-12d3-a456-426614174000",
+  "name": "Test",
+  "age": 30,
+  "phone": "123",
+  "gender": "Male",
+  "visitDate": "2023-10-10",
+  "address": "Test",
+  "condition": "Test",
+  "treatment": "Test",
+  "presentTreatment": "Test",
+  "totalBill": 100,
+  "amountPaid": 50,
+  "notes": "Test",
+  "createdAt": "2023-10-10"
+}
